@@ -1,67 +1,61 @@
-# Payload Blank Template
+# Motorhome Adventures
 
-This template comes configured with the bare minimum to get started on anything you need.
+The website and content admin for **Motorhome Adventures**, an Indian motorhome and caravan maker that also runs motorhome tours. Built for a client through my agency, from the client's Canva design.
 
-## Quick start
+**Live:** https://motorhome.co.in
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+The main goal was that the client can change everything on the site without a developer. Payload CMS runs inside the Next.js app, so the public site and the admin panel (`/admin`) are one project.
 
-## Quick Start - local setup
+## What's in it
 
-To spin up this template locally, follow these steps:
+**Public site** (`src/app/(frontend)`)
+- Home: hero carousel, featured caravans and tours, innovations, reviews, a tips accordion and a "dream big" call to action
+- Caravans, tours and innovations (custom vehicles), each with a filterable list page and a detail page
+- Gallery, blog with categories, about, contact, and a "build your own" page that shows past custom builds and leads to the enquiry form
+- Pages the client creates in the admin are served at `/[slug]`
+- Enquiry, review and newsletter forms
+- SEO: page titles and descriptions from the CMS, a sitemap with real last-edited dates, and permanent redirects from the old site's addresses (PHP, WordPress, .html, .asp) so Google results keep working (`oldSiteRedirects.ts`)
 
-### Clone
+**Admin** (`src/collections`, `src/globals`)
+- 18 collections: caravans, tours, innovations, features, filter options, hero slides, galleries, blog articles and categories, tips, reviews, review submissions, enquiries, subscribers, pages, media and users
+- Site-wide settings: header, footer, homepage, about page, business details, video showcase
+- An SEO tab on every page type, with buttons that fill in the Google title, description and image from the page's own content
+- CSV export of enquiries and subscribers (for the client's email tool)
+- Custom admin pieces: a welcome screen, logo and a feature tick-list field
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+**Forms and email** (`src/hooks/formProtection.ts`)
+- A hidden honeypot field rejects bot submissions
+- Every new enquiry is emailed to the address set in Business Details, through SMTP (nodemailer). If email fails, the enquiry is still saved
 
-### Development
+**Media:** uploads go to Cloudflare R2 (S3-compatible) when a bucket is configured, otherwise to a local folder. Large photos upload straight from the browser to storage.
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+## Tech stack
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+Next.js 16 (App Router), React 19, TypeScript, Payload CMS 3, PostgreSQL, Tailwind CSS 4, Cloudflare R2, nodemailer.
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+## Hosting
 
-#### Docker (Optional)
+Runs on an Ubuntu VPS. Config files are in `deploy/`:
+- `motorhome.service`: systemd service for `next start`
+- `Caddyfile`: Caddy reverse proxy with automatic HTTPS
+- `deploy.sh`: uploads the current commit as a new release and switches to it
+- `motorhome-db-backup` + timer: daily `pg_dump`, keeps 14 days
+- `motorhome-watchdog` + timer: checks the site every 2 minutes and restarts it if it stops answering
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+## Run it locally
 
-To do so, follow these steps:
+Node 20.9+ and a PostgreSQL database.
 
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
+```bash
+npm install
+cp .env.example .env     # set DATABASE_URI and PAYLOAD_SECRET; email and R2 are optional
+npm run dev              # site: http://localhost:3000, admin: http://localhost:3000/admin
+```
 
-## How it works
+Other scripts:
 
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
-
-### Collections
-
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
-
-- #### Users (Authentication)
-
-  Users are auth-enabled collections that have access to the admin panel.
-
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/main/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
-
-- #### Media
-
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
-
-### Docker
-
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
-
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
-
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
-
-## Questions
-
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+```bash
+npm run build && npm start   # production build
+npm run generate:types       # regenerate payload-types.ts after changing a collection
+npm run lint
+```
