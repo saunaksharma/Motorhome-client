@@ -57,3 +57,6 @@ node_modules/
 
 # local dev-server logs
 *.log
+
+# Local project notes, kept off GitHub
+CLAUDE.md
